@@ -1,0 +1,74 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Ensure Android SDK 36 & Build-Tools 35.0.0
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+
+      - name: Set up Gradle 8.11.1 with caching
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Run unit tests & build debug APK
+        run: gradle testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Prepare named APK for phone download
+        run: |
+          mkdir -p dist
+          VERSION="v1.0.0"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          fi
+          APK_NAME="vedic-maths-master-${VERSION}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/${APK_NAME}"
+          echo "APK_NAME=${APK_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=${VERSION}" >> "$GITHUB_ENV"
+          ls -lh dist/
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vedic-maths-master-debug-apk
+          path: dist/*.apk
+          retention-days: 90
+
+      - name: Publish direct-download GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${RELEASE_TAG}"
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            TAG="latest-debug"
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "dist/${APK_NAME}" --clobber
+          else
+            gh release create "${TAG}" "dist/${APK_NAME}" \
+              --title "Vedic Maths Master (${TAG})" \
+              --notes "Automated native Android (Kotlin + Jetpack Compose) build targeting Android 16 (API 36). Tap the .apk file below on your phone to download and install." \
+              --prerelease
+          fi
