@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vedicmathsmaster.app.data.SutraCatalog
 import com.vedicmathsmaster.app.model.PracticeMode
 import com.vedicmathsmaster.app.model.ThemePreference
 import com.vedicmathsmaster.app.model.UserProgress
@@ -47,6 +48,8 @@ import com.vedicmathsmaster.app.model.UserProgress
 @Composable
 fun StatsScreen(
     progress: UserProgress,
+    bestBlitzScore: Int,
+    bestAvgSpeed: Double,
     onSelectTheme: (ThemePreference) -> Unit,
     onResetProgress: () -> Unit,
     onBack: () -> Unit
@@ -57,7 +60,7 @@ fun StatsScreen(
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
             title = { Text("Reset all progress?") },
-            text = { Text("This clears your XP, streaks, mastered sutras, and quiz history stored on this device.") },
+            text = { Text("This clears your XP, streaks, speed records, mastered lessons, and quiz history stored on this device.") },
             confirmButton = {
                 TextButton(onClick = {
                     onResetProgress()
@@ -75,7 +78,7 @@ fun StatsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Stats & Settings") },
+                title = { Text("Speed Stats & Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -96,8 +99,8 @@ fun StatsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    StatTile("Level", "${progress.level}", Modifier.weight(1f))
-                    StatTile("Total XP", "${progress.totalXp}", Modifier.weight(1f))
+                    StatTile("Best 60s", if (bestBlitzScore == 0) "—" else "$bestBlitzScore Q", Modifier.weight(1f))
+                    StatTile("Fastest Avg", if (bestAvgSpeed <= 0.0) "—" else "${"%.1f".format(bestAvgSpeed)}s", Modifier.weight(1f))
                     StatTile("Accuracy", "${progress.accuracyPercent}%", Modifier.weight(1f))
                 }
             }
@@ -106,9 +109,9 @@ fun StatsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    StatTile("Solved", "${progress.totalSolved}", Modifier.weight(1f))
+                    StatTile("Level", "${progress.level}", Modifier.weight(1f))
                     StatTile("Best Streak", "${progress.bestAnswerStreak}", Modifier.weight(1f))
-                    StatTile("Mastered", "${progress.masteredSutraIds.size}/16", Modifier.weight(1f))
+                    StatTile("Mastered", "${progress.masteredSutraIds.size}/${SutraCatalog.allSutras.size}", Modifier.weight(1f))
                 }
             }
 
@@ -123,7 +126,7 @@ fun StatsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Accuracy by Skill", style = MaterialTheme.typography.titleMedium)
+                        Text("Accuracy by Speed Skill", style = MaterialTheme.typography.titleMedium)
                         PracticeMode.entries.forEach { mode ->
                             val attempts = progress.modeAttemptCounts[mode.name] ?: 0
                             val correct = progress.modeCorrectCounts[mode.name] ?: 0
@@ -194,7 +197,7 @@ fun StatsScreen(
                     ) {
                         Text("About", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "Vedic Maths Master v1.0.0 — 100% offline, native Kotlin & Jetpack Compose. Built for Android 16.",
+                            text = "Vedic Maths Master v2.0.0 — 35 speed math lessons, 17 interactive solvers, complete Tables 1–30, Squares 1–50, Cubes 1–20, and 16 drill modes. 100% offline.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -203,16 +206,8 @@ fun StatsScreen(
                             onClick = { showResetConfirm = true },
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(
-                                Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Text(
-                                "  Reset Local Progress",
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Text("  Reset Local Progress", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -235,17 +230,8 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
                 .padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

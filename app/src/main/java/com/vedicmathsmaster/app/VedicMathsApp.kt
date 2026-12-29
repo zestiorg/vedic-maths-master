@@ -3,9 +3,10 @@ package com.vedicmathsmaster.app
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -38,12 +39,14 @@ import com.vedicmathsmaster.app.ui.screens.QuizScreen
 import com.vedicmathsmaster.app.ui.screens.StatsScreen
 import com.vedicmathsmaster.app.ui.screens.SutraDetailScreen
 import com.vedicmathsmaster.app.ui.screens.SutrasScreen
+import com.vedicmathsmaster.app.ui.screens.TablesScreen
 import com.vedicmathsmaster.app.ui.theme.VedicMathsTheme
 
 private enum class TopTab(val route: String, val label: String, val icon: ImageVector) {
-    HOME("home", "Home", Icons.Rounded.Home),
-    SUTRAS("sutras", "Sutras", Icons.Rounded.MenuBook),
-    PRACTICE("practice", "Practice", Icons.Rounded.Quiz),
+    LEARN("home", "Learn", Icons.Rounded.Route),
+    LIBRARY("sutras", "Library", Icons.Rounded.MenuBook),
+    TABLES("tables", "Tables", Icons.Rounded.GridOn),
+    PRACTICE("practice", "Practice", Icons.Rounded.Speed),
     LAB("lab", "Lab", Icons.Rounded.Calculate)
 }
 
@@ -59,26 +62,27 @@ fun VedicMathsApp() {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = TopTab.entries.any { it.route == currentRoute }
 
+    val navigateTab: (TopTab) -> Unit = { tab ->
+        if (currentRoute != tab.route) {
+            navController.navigate(tab.route) {
+                popUpTo(TopTab.LEARN.route) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     VedicMathsTheme(themePreference = progress.darkModePreference) {
         Scaffold(
             bottomBar = {
                 if (showBottomBar) {
                     NavigationBar {
                         TopTab.entries.forEach { tab ->
-                            val selected = currentRoute == tab.route
                             NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    if (!selected) {
-                                        navController.navigate(tab.route) {
-                                            popUpTo(TopTab.HOME.route) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                },
+                                selected = currentRoute == tab.route,
+                                onClick = { navigateTab(tab) },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
+                                label = { Text(tab.label, maxLines = 1) }
                             )
                         }
                     }
@@ -87,47 +91,36 @@ fun VedicMathsApp() {
         ) { innerPadding ->
             NavHost(
                 navController = navController,
-                startDestination = TopTab.HOME.route,
+                startDestination = TopTab.LEARN.route,
                 modifier = Modifier.padding(innerPadding)
             ) {
-                composable(TopTab.HOME.route) {
+                composable(TopTab.LEARN.route) {
                     HomeScreen(
                         progress = progress,
-                        onOpenSutras = {
-                            navController.navigate(TopTab.SUTRAS.route) {
-                                popUpTo(TopTab.HOME.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onOpenPractice = {
-                            navController.navigate(TopTab.PRACTICE.route) {
-                                popUpTo(TopTab.HOME.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onOpenLab = {
-                            navController.navigate(TopTab.LAB.route) {
-                                popUpTo(TopTab.HOME.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        bestBlitzScore = progressStore.getBestBlitzScore(),
+                        bestAvgSpeed = progressStore.getBestAvgSpeedSeconds(),
+                        onOpenTables = { navigateTab(TopTab.TABLES) },
+                        onOpenPractice = { navigateTab(TopTab.PRACTICE) },
                         onOpenStats = { navController.navigate("stats") },
                         onStartQuickQuiz = { mode, session ->
                             navController.navigate("quiz/${mode.name}/${session.name}")
                         },
-                        onOpenSutraDetail = { id ->
-                            navController.navigate("sutra/$id")
-                        }
+                        onOpenSutraDetail = { id -> navController.navigate("sutra/$id") }
                     )
                 }
 
-                composable(TopTab.SUTRAS.route) {
+                composable(TopTab.LIBRARY.route) {
                     SutrasScreen(
                         progress = progress,
                         onOpenSutra = { id -> navController.navigate("sutra/$id") }
+                    )
+                }
+
+                composable(TopTab.TABLES.route) {
+                    TablesScreen(
+                        onStartDrill = { mode, session ->
+                            navController.navigate("quiz/${mode.name}/${session.name}")
+                        }
                     )
                 }
 
@@ -160,7 +153,7 @@ fun VedicMathsApp() {
                         onTryInLab = { method ->
                             activeLabMethod = method
                             navController.navigate(TopTab.LAB.route) {
-                                popUpTo(TopTab.HOME.route) { saveState = false }
+                                popUpTo(TopTab.LEARN.route) { saveState = false }
                                 launchSingleTop = true
                             }
                         },
@@ -192,6 +185,8 @@ fun VedicMathsApp() {
                 composable("stats") {
                     StatsScreen(
                         progress = progress,
+                        bestBlitzScore = progressStore.getBestBlitzScore(),
+                        bestAvgSpeed = progressStore.getBestAvgSpeedSeconds(),
                         onSelectTheme = { progressStore.setThemePreference(it) },
                         onResetProgress = { progressStore.resetProgress() },
                         onBack = { navController.popBackStack() }

@@ -278,7 +278,7 @@ fun QuizScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            PillBadge(text = currentQuestion.mode.sutraTag)
+                            PillBadge(text = currentQuestion.mode.skillTag)
                             if (streak >= 2) {
                                 PillBadge(
                                     text = "$streak streak!",
@@ -345,8 +345,14 @@ fun QuizScreen(
                                             contentDescription = null,
                                             tint = if (att.isCorrect) SuccessGreen else ErrorRed
                                         )
+                                        val sec = att.elapsedMillis / 1000.0
+                                        val paceTag = when {
+                                            sec < 2.5 -> "⚡ Blazing"
+                                            sec < 5.0 -> "Fast"
+                                            else -> "Steady"
+                                        }
                                         Text(
-                                            text = if (att.isCorrect) "Correct! (${"%.1f".format(att.elapsedMillis / 1000.0)}s)"
+                                            text = if (att.isCorrect) "$paceTag! (${"%.1f".format(sec)}s)"
                                             else "Answer: ${currentQuestion.correctAnswer}",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
@@ -368,13 +374,13 @@ fun QuizScreen(
                             ) {
                                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (showHintSteps) "Hide Vedic Hint" else "Show Vedic Hint")
+                                Text(if (showHintSteps) "Hide Shortcut Hint" else "Show Shortcut Hint")
                             }
                         }
                         AnimatedVisibility(visible = showHintSteps || (lastAttempt != null && !(sessionType == SessionType.BLITZ_60 && lastAttempt?.isCorrect == true))) {
                             StepWalkthroughCard(
                                 steps = currentQuestion.solution.steps,
-                                title = "Shortcut: ${currentQuestion.solution.sutraName}",
+                                title = "Shortcut: ${currentQuestion.solution.methodName}",
                                 modifier = Modifier.padding(top = 6.dp)
                             )
                         }
@@ -638,7 +644,7 @@ private fun QuizSummaryView(
                             )
                             Text(
                                 text = if (attempt.isCorrect) "Solved in ${"%.1f".format(attempt.elapsedMillis / 1000.0)}s"
-                                else "You entered ${attempt.userAnswer} • ${attempt.question.solution.sutraName}",
+                                else "You entered ${attempt.userAnswer} • ${attempt.question.solution.methodName}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

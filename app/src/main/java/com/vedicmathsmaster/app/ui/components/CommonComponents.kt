@@ -152,7 +152,7 @@ fun WorkedSolutionPanel(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = solution.sutraName,
+                    text = solution.methodName,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f)
                 )

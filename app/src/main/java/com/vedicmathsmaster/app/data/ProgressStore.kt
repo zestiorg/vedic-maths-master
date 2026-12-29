@@ -2,6 +2,7 @@ package com.vedicmathsmaster.app.data
 
 import android.content.Context
 import com.vedicmathsmaster.app.model.QuizSummary
+import com.vedicmathsmaster.app.model.SessionType
 import com.vedicmathsmaster.app.model.ThemePreference
 import com.vedicmathsmaster.app.model.UserProgress
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,9 @@ class ProgressStore(context: Context) {
         )
     }
 
+    fun getBestBlitzScore(): Int = prefs.getInt("best_blitz_score", 0)
+    fun getBestAvgSpeedSeconds(): Double = prefs.getFloat("best_avg_speed", 0f).toDouble()
+
     fun recordQuizSummary(summary: QuizSummary) {
         val current = _progress.value
         val today = LocalDate.now().toEpochDay()
@@ -58,17 +62,28 @@ class ProgressStore(context: Context) {
             put(modeKey, (get(modeKey) ?: 0) + summary.totalAnswered)
         }
 
-        val updated = current.copy(
-            totalXp = current.totalXp + summary.xpEarned,
-            currentStreakDays = newStreakDays,
-            bestAnswerStreak = maxOf(current.bestAnswerStreak, summary.bestStreak),
-            totalSolved = current.totalSolved + summary.totalAnswered,
-            totalCorrect = current.totalCorrect + summary.correctCount,
-            lastPracticeEpochDay = today,
-            modeCorrectCounts = newModeCorrect,
-            modeAttemptCounts = newModeAttempts
+        val edit = prefs.edit()
+        if (summary.sessionType == SessionType.BLITZ_60 && summary.correctCount > getBestBlitzScore()) {
+            edit.putInt("best_blitz_score", summary.correctCount)
+        }
+        val prevBestSpeed = getBestAvgSpeedSeconds()
+        if (summary.correctCount >= 5 && summary.avgSeconds > 0.0 && (prevBestSpeed == 0.0 || summary.avgSeconds < prevBestSpeed)) {
+            edit.putFloat("best_avg_speed", summary.avgSeconds.toFloat())
+        }
+        edit.apply()
+
+        save(
+            current.copy(
+                totalXp = current.totalXp + summary.xpEarned,
+                currentStreakDays = newStreakDays,
+                bestAnswerStreak = maxOf(current.bestAnswerStreak, summary.bestStreak),
+                totalSolved = current.totalSolved + summary.totalAnswered,
+                totalCorrect = current.totalCorrect + summary.correctCount,
+                lastPracticeEpochDay = today,
+                modeCorrectCounts = newModeCorrect,
+                modeAttemptCounts = newModeAttempts
+            )
         )
-        save(updated)
     }
 
     fun toggleMastered(sutraId: Int) {
@@ -125,9 +140,7 @@ class ProgressStore(context: Context) {
         if (raw.isNullOrBlank()) return emptyMap()
         return raw.split(",").mapNotNull { entry ->
             val parts = entry.split(":")
-            if (parts.size == 2) {
-                parts[1].toIntOrNull()?.let { parts[0] to it }
-            } else null
+            if (parts.size == 2) parts[1].toIntOrNull()?.let { parts[0] to it } else null
         }.toMap()
     }
 }

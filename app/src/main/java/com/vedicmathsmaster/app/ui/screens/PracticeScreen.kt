@@ -162,7 +162,7 @@ fun PracticeScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PillBadge(text = mode.sutraTag)
+                            PillBadge(text = mode.skillTag)
                             if (acc != null) {
                                 PillBadge(
                                     text = "$acc% ($correct/$attempts)",

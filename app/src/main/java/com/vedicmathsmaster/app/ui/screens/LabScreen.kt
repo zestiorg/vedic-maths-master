@@ -132,20 +132,36 @@ fun LabScreen(
                     ) {
                         OutlinedTextField(
                             value = inputA,
-                            onValueChange = { inputA = it.filter { ch -> ch.isDigit() } },
+                            onValueChange = {
+                                inputA = if (selectedMethod == LabMethod.BUTTERFLY_FRACTION) {
+                                    it.filter { ch -> ch.isDigit() || ch == '/' }
+                                } else {
+                                    it.filter { ch -> ch.isDigit() }
+                                }
+                            },
                             label = { Text(selectedMethod.inputALabel) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if (selectedMethod == LabMethod.BUTTERFLY_FRACTION) KeyboardType.Text else KeyboardType.Number
+                            ),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.weight(1f)
                         )
                         if (selectedMethod.inputBLabel != null) {
                             OutlinedTextField(
                                 value = inputB,
-                                onValueChange = { inputB = it.filter { ch -> ch.isDigit() } },
+                                onValueChange = {
+                                    inputB = if (selectedMethod == LabMethod.BUTTERFLY_FRACTION) {
+                                        it.filter { ch -> ch.isDigit() || ch == '/' }
+                                    } else {
+                                        it.filter { ch -> ch.isDigit() }
+                                    }
+                                },
                                 label = { Text(selectedMethod.inputBLabel!!) },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = if (selectedMethod == LabMethod.BUTTERFLY_FRACTION) KeyboardType.Text else KeyboardType.Number
+                                ),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             )

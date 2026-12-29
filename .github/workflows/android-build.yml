@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -39,7 +39,7 @@ jobs:
       - name: Prepare named APK for phone download
         run: |
           mkdir -p dist
-          VERSION="v1.0.0"
+          VERSION="v2.0.0"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             VERSION="${GITHUB_REF_NAME}"
           fi
